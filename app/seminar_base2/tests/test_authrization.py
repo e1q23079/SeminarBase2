@@ -5,7 +5,7 @@ from seminar_base2.lib.authorization import (
     MemberAuthorizationMixin,
     ManagerAuthorizationMixin
 )
-from ..models import Seminar, Members, Manager
+from ..models import Seminar, Members, Manager, Guest
 
 
 class BaseAuthorizationMixinTests(TestCase):
@@ -77,6 +77,23 @@ class BaseAuthorizationMixinTests(TestCase):
         self.assertFalse(self.mixin.is_manager(user, self.seminar))
         self.assertFalse(self.mixin.is_manager(user))
 
+    def test_is_guest_guest(self):
+        '''
+        is_guestメソッドのテスト（ゲストの場合）
+        '''
+        user = User.objects.create(username='testuser')
+        Guest.objects.create(user=user, seminar=self.seminar)
+        self.assertTrue(self.mixin.is_guest(user, self.seminar))
+        self.assertTrue(self.mixin.is_guest(user))
+
+    def test_is_guest_non_guest(self):
+        '''
+        is_guestメソッドのテスト（非ゲストの場合）
+        '''
+        user = User.objects.create(username='testuser')
+        self.assertFalse(self.mixin.is_guest(user, self.seminar))
+        self.assertFalse(self.mixin.is_guest(user))
+
 
 class MemberAuthorizationMixinTests(TestCase):
     """
@@ -127,6 +144,16 @@ class MemberAuthorizationMixinTests(TestCase):
         )
         Manager.objects.create(
             user=self.manager_user,
+            seminar=self.seminar_public
+        )
+
+        self.guest_user = User.objects.create(
+            username='guest_user',
+            is_superuser=False,
+            is_staff=False
+        )
+        Guest.objects.create(
+            user=self.guest_user,
             seminar=self.seminar_public
         )
 
@@ -249,6 +276,33 @@ class MemberAuthorizationMixinTests(TestCase):
         self.assertFalse(
             self.mixin.is_member_access(
                 self.manager_user,
+                self.seminar_private
+            )
+        )
+
+    def test_is_member_access_guest_user(self):
+        '''
+        is_member_accessメソッドのテスト（ゲストの場合）
+        '''
+        self.assertTrue(
+            self.mixin.is_member_access(self.guest_user)
+        )
+
+    def test_is_member_access_guest_user_public_seminar(self):
+        '''
+        is_member_accessメソッドのテスト（ゲストの場合，公開セミナー）
+        '''
+        self.assertTrue(
+            self.mixin.is_member_access(self.guest_user, self.seminar_public)
+        )
+
+    def test_is_member_access_guest_user_private_seminar(self):
+        '''
+        is_member_accessメソッドのテスト（ゲストの場合，非公開セミナー）
+        '''
+        self.assertFalse(
+            self.mixin.is_member_access(
+                self.guest_user,
                 self.seminar_private
             )
         )

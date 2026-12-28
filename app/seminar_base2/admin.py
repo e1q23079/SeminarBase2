@@ -2,6 +2,7 @@ from django.contrib import admin
 from .models import (
     Seminar,
     Members,
+    Guest,
     User,
     File,
     Manager,
@@ -55,6 +56,22 @@ class ManagerInline(admin.TabularInline):
         return f"{obj.user.last_name} {obj.user.first_name}"
 
 
+# ゲストモデルの管理画面設定（インライン表示用）
+class GuestInline(admin.TabularInline):
+    model = Guest
+    extra = 0
+    autocomplete_fields = ['user']
+    fields = ('user', 'full_name')
+    readonly_fields = ('full_name',)
+
+    ordering = ('user__username',)
+
+    @admin.display(description='名前')
+    # フルネームを表示するためのメソッド
+    def full_name(self, obj):
+        return f"{obj.user.last_name} {obj.user.first_name}"
+
+
 # ファイルモデルの管理画面設定（インライン表示用）
 class FileInline(admin.TabularInline):
     model = File
@@ -94,7 +111,7 @@ class SeminarAdmin(admin.ModelAdmin):
 
     search_fields = ('title', 'description')
 
-    inlines = [FileInline, MembersInline, ManagerInline]
+    inlines = [FileInline, MembersInline, ManagerInline, GuestInline]
 
     actions = ['reset_join']
 
