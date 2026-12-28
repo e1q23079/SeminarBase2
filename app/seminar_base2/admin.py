@@ -155,7 +155,7 @@ class MembersAdmin(admin.ModelAdmin):
     list_filter = ('seminar',)
 
 
-admin.site.register(Members, MembersAdmin)
+# admin.site.register(Members, MembersAdmin)
 
 
 # マネージャーモデルの管理画面設定
@@ -181,7 +181,7 @@ class ManagerAdmin(admin.ModelAdmin):
     list_filter = ('seminar',)
 
 
-admin.site.register(Manager, ManagerAdmin)
+# admin.site.register(Manager, ManagerAdmin)
 
 
 # ファイルモデルの管理画面設定
