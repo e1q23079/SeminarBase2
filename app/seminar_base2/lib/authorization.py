@@ -1,5 +1,5 @@
 from django.contrib.auth.models import User
-from ..models import Seminar, Members, Manager
+from ..models import Seminar, Members, Manager, Guest
 
 
 # ベースミックスイン
@@ -29,6 +29,14 @@ class BaseAuthorizationMixin():
             return seminar.managers.filter(user=user).exists()
         return Manager.objects.filter(user=user).exists()
 
+    def is_guest(self, user: User, seminar: Seminar = None):
+        """
+        ユーザーがセミナーのゲストであるかを判定するメソッド
+        """
+        if seminar:
+            return seminar.guests.filter(user=user).exists()
+        return Guest.objects.filter(user=user).exists()
+
 
 # 参加者認証ミックスイン
 class MemberAuthorizationMixin(BaseAuthorizationMixin):
@@ -50,6 +58,9 @@ class MemberAuthorizationMixin(BaseAuthorizationMixin):
             return True
         # マネージャーはアクセス許可する
         if self.is_manager(user, seminar):
+            return True
+        # ゲストはアクセス許可する
+        if self.is_guest(user, seminar):
             return True
 
         # それ以外はアクセス拒否する

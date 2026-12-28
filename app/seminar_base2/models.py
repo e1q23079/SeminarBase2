@@ -197,6 +197,66 @@ class Manager(models.Model):
         return self.user.username
 
 
+# ゲストモデル
+class Guest(models.Model):
+
+    uuid = models.UUIDField(
+        default=uuid.uuid4,
+        unique=True,
+        editable=False,
+        verbose_name="UUID"
+    )
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        verbose_name="ユーザー"
+    )
+
+    seminar = models.ForeignKey(
+        Seminar,
+        on_delete=models.CASCADE,
+        verbose_name="セミナー",
+        related_name="guests"
+    )
+
+    # フルネームを表示するためのメソッド
+    def full_name(self):
+        return f"{self.user.last_name} {self.user.first_name}"
+    full_name.short_description = "名前"
+
+    class Meta:
+        verbose_name = "ゲスト"
+        verbose_name_plural = "「ゲスト」 一覧"
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'seminar'],
+                name='unique_guest_per_seminar'
+            )
+        ]
+
+        ordering = ['user__username']
+
+    def clean(self):
+        # セミナーが管理モードでない場合は保存できないようにする
+        if not self.seminar_id:  # type: ignore
+            raise ValidationError("セミナーを指定してください。")
+        # セミナーが管理モードでない場合は保存できないようにする
+        # if not self.seminar.manage:
+        #     raise ValidationError("このセミナーは管理モードではありません。")
+
+        # スーパーユーザーを除外
+        if self.user.is_superuser:
+            raise ValidationError(
+                "スーパーユーザーはゲストとして追加することはできません。"  # noqa: E501
+            )
+        super().clean()
+
+    def __str__(self):
+        return self.user.username
+
+
 def get_seminar_file_path(instance, filename):
     """
     セミナーファイルの保存パスを生成する関数

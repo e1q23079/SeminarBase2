@@ -3,7 +3,7 @@ from datetime import timedelta
 from django.utils import timezone
 from django.test import TestCase
 from django.contrib.auth.models import User
-from ..models import Seminar, Members, File, Manager
+from ..models import Seminar, Members, File, Manager, Guest
 
 
 # ホームのビューテスト
@@ -334,6 +334,33 @@ class LectureListViewTests(TestCase):
         response = self.client.get(f'/lecture/{self.seminar3.uuid}')
         self.assertEqual(response.status_code, 403)
 
+    def test_lecture_list_view_guest_access(self):
+        '''
+        レクチャーリストのビューのテスト（ログインしている場合，ゲストであるユーザー）
+        '''
+        user = User.objects.create_user(
+            username='guestuser', password='guestpassword'
+        )
+        Guest.objects.create(user=user, seminar=self.seminar1)
+        self.client.login(username='guestuser', password='guestpassword')
+
+        response = self.client.get(f'/lecture/{self.seminar1.uuid}')
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'lecture_list.html')
+
+    def test_lecture_list_view_guest_access_private_seminar(self):
+        '''
+        レクチャーリストのビューのテスト（ログインしている場合，ゲストであるユーザー，非公開セミナー）
+        '''
+        user = User.objects.create_user(
+            username='guestuser', password='guestpassword'
+        )
+        Guest.objects.create(user=user, seminar=self.seminar3)
+        self.client.login(username='guestuser', password='guestpassword')
+
+        response = self.client.get(f'/lecture/{self.seminar3.uuid}')
+        self.assertEqual(response.status_code, 403)
+
 
 # ドキュメントのビューテスト
 class DocumentViewTests(TestCase):
@@ -586,6 +613,33 @@ class DocumentViewTests(TestCase):
         )
         Manager.objects.create(user=user, seminar=self.seminar3)
         self.client.login(username='testuser', password='testpassword')
+
+        response = self.client.get(f'/doc/{self.seminar3.uuid}?lec=1')
+        self.assertEqual(response.status_code, 403)
+
+    def test_doc_view_guest_access(self):
+        '''
+        ドキュメントのビューのテスト（ログインしている場合，ゲストであるユーザー）
+        '''
+        user = User.objects.create_user(
+            username='guestuser', password='guestpassword'
+        )
+        Guest.objects.create(user=user, seminar=self.seminar1)
+        self.client.login(username='guestuser', password='guestpassword')
+
+        response = self.client.get(f'/doc/{self.seminar1.uuid}?lec=1')
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'document.html')
+
+    def test_doc_view_guest_access_private_seminar(self):
+        '''
+        ドキュメントのビューのテスト（ログインしている場合，ゲストであるユーザー，非公開セミナー）
+        '''
+        user = User.objects.create_user(
+            username='guestuser', password='guestpassword'
+        )
+        Guest.objects.create(user=user, seminar=self.seminar3)
+        self.client.login(username='guestuser', password='guestpassword')
 
         response = self.client.get(f'/doc/{self.seminar3.uuid}?lec=1')
         self.assertEqual(response.status_code, 403)
@@ -887,6 +941,40 @@ class PrintViewTests(TestCase):
         response = self.client.get(f'/print/{self.seminar3.uuid}?lec=1')
         self.assertEqual(response.status_code, 403)
 
+    def test_print_view_guest_access(self):
+        '''
+        印刷のビューのテスト（ログインしている場合，ゲストであるユーザー）
+        '''
+        user = User.objects.create_user(
+            username='guestuser', password='guestpassword'
+        )
+        Guest.objects.create(user=user, seminar=self.seminar1)
+        self.client.login(username='guestuser', password='guestpassword')
+
+        response = self.client.get(f'/print/{self.seminar1.uuid}')
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'print.html')
+
+        response = self.client.get(f'/print/{self.seminar1.uuid}?lec=1')
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'print.html')
+
+    def test_print_view_guest_access_private_seminar(self):
+        '''
+        印刷のビューのテスト（ログインしている場合，ゲストであるユーザー，非公開セミナー）
+        '''
+        user = User.objects.create_user(
+            username='guestuser', password='guestpassword'
+        )
+        Guest.objects.create(user=user, seminar=self.seminar3)
+        self.client.login(username='guestuser', password='guestpassword')
+
+        response = self.client.get(f'/print/{self.seminar3.uuid}')
+        self.assertEqual(response.status_code, 403)
+
+        response = self.client.get(f'/print/{self.seminar3.uuid}?lec=1')
+        self.assertEqual(response.status_code, 403)
+
 
 # ファイルプロテクトのテスト
 class ProtectFileTests(TestCase):
@@ -1054,6 +1142,30 @@ class ProtectFileTests(TestCase):
         )
         Manager.objects.create(user=user, seminar=self.seminar3)
         self.client.login(username='testuser', password='testpassword')
+        response = self.client.get(f'/file/{self.file.uuid}')
+        self.assertEqual(response.status_code, 403)
+
+    def test_protect_file_guest_access(self):
+        '''
+        ファイルが保護されているかのテスト（ログインしている場合，ゲストであるユーザー）
+        '''
+        user = User.objects.create_user(
+            username='guestuser', password='guestpassword'
+        )
+        Guest.objects.create(user=user, seminar=self.seminar1)
+        self.client.login(username='guestuser', password='guestpassword')
+        response = self.client.get(f'/file/{self.file.uuid}')
+        self.assertEqual(response.status_code, 200)
+
+    def test_protect_file_guest_access_private_seminar(self):
+        '''
+        ファイルが保護されているかのテスト（ログインしている場合，ゲストであるユーザー，非公開セミナー）
+        '''
+        user = User.objects.create_user(
+            username='guestuser', password='guestpassword'
+        )
+        Guest.objects.create(user=user, seminar=self.seminar3)
+        self.client.login(username='guestuser', password='guestpassword')
         response = self.client.get(f'/file/{self.file.uuid}')
         self.assertEqual(response.status_code, 403)
 
